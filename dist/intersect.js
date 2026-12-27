@@ -52,7 +52,23 @@ function polygonInCircle(polygon, circle) {
     });
 }
 function pointInPolygon(point, polygon) {
-    return (0, optimized_1.some)(ensureConvex(polygon), (convex) => (0, sat_1.pointInPolygon)(point, convex));
+    if (polygon.isConvex || polygon.typeGroup !== model_1.BodyGroup.Polygon) {
+        return (0, sat_1.pointInPolygon)(point, polygon);
+    }
+    // Count crossings of the outline, ignoring internal decomposition edges.
+    const { calcPoints, pos } = polygon;
+    const x = point.x - pos.x;
+    const y = point.y - pos.y;
+    let inside = false;
+    for (let i = 0, j = calcPoints.length - 1; i < calcPoints.length; j = i++) {
+        const a = calcPoints[j];
+        const b = calcPoints[i];
+        const crosses = (a.y > y) !== (b.y > y);
+        if (crosses && x < a.x + ((y - a.y) * (b.x - a.x)) / (b.y - a.y)) {
+            inside = !inside;
+        }
+    }
+    return inside;
 }
 function polygonInPolygon(polygonA, polygonB) {
     const points = getWorldPoints(polygonA);

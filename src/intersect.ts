@@ -60,9 +60,28 @@ export function polygonInCircle(
 }
 
 export function pointInPolygon(point: Vector, polygon: Polygon): boolean {
-  return some(ensureConvex(polygon), (convex) =>
-    pointInConvexPolygon(point as SATVector, convex)
-  )
+  if (polygon.isConvex || polygon.typeGroup !== BodyGroup.Polygon) {
+    return pointInConvexPolygon(point as SATVector, polygon)
+  }
+
+  // Count crossings of the outline, ignoring internal decomposition edges.
+  const { calcPoints, pos } = polygon
+  const x = point.x - pos.x
+  const y = point.y - pos.y
+  let inside = false
+
+  for (let i = 0, j = calcPoints.length - 1; i < calcPoints.length; j = i++) {
+    const a = calcPoints[j]
+    const b = calcPoints[i]
+
+    const crosses = a.y > y !== b.y > y
+
+    if (crosses && x < a.x + ((y - a.y) * (b.x - a.x)) / (b.y - a.y)) {
+      inside = !inside
+    }
+  }
+
+  return inside
 }
 
 export function polygonInPolygon(

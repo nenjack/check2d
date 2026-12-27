@@ -6,6 +6,8 @@ const {
   intersectLineLine,
   intersectLineCircle,
   intersectPolygonPolygon,
+  pointInPolygon,
+  circleInPolygon,
   circleOutsidePolygon,
   getWorldPoints
 } = require('.')
@@ -33,6 +35,28 @@ describe('GIVEN Intersect Utils', () => {
     check2d.insert(circle1)
 
     expect(circleOutsidePolygon(circle1, box1)).toBe(true)
+  })
+
+  it('treats a shared decomposition edge as interior to a concave polygon', () => {
+    const system = new System()
+    const polygon = system.createPolygon({ x: 10, y: -5 }, [
+      { x: 0, y: 0 },
+      { x: 6, y: 0 },
+      { x: 6, y: 2 },
+      { x: 2, y: 2 },
+      { x: 2, y: 6 },
+      { x: 0, y: 6 }
+    ])
+    // The two convex parts share the diagonal from (10, -5) to (12, -3).
+    const point = { x: 11, y: -4 }
+    expect(pointInPolygon(point, polygon)).toBe(true)
+    expect(pointInPolygon({ x: 14, y: -1 }, polygon)).toBe(false)
+
+    const circle = system.createCircle(point, 0.25)
+    expect(circleInPolygon(circle, polygon)).toBe(true)
+    expect(circleOutsidePolygon(circle, polygon)).toBe(false)
+    expect(system.checkCollision(circle, polygon)).toBe(true)
+    expect(system.response.aInB).toBe(true)
   })
 
   it('THEN circle inside concave polygon have correct aInB, bInA', () => {

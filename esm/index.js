@@ -2016,7 +2016,23 @@ function polygonInCircle(polygon, circle) {
     });
 }
 function pointInPolygon(point, polygon) {
-    return some(ensureConvex(polygon), (convex) => SATExports.pointInPolygon(point, convex));
+    if (polygon.isConvex || polygon.typeGroup !== BodyGroup.Polygon) {
+        return SATExports.pointInPolygon(point, polygon);
+    }
+    // Count crossings of the outline, ignoring internal decomposition edges.
+    const { calcPoints, pos } = polygon;
+    const x = point.x - pos.x;
+    const y = point.y - pos.y;
+    let inside = false;
+    for (let i = 0, j = calcPoints.length - 1; i < calcPoints.length; j = i++) {
+        const a = calcPoints[j];
+        const b = calcPoints[i];
+        const crosses = (a.y > y) !== (b.y > y);
+        if (crosses && x < a.x + ((y - a.y) * (b.x - a.x)) / (b.y - a.y)) {
+            inside = !inside;
+        }
+    }
+    return inside;
 }
 function polygonInPolygon(polygonA, polygonB) {
     const points = getWorldPoints(polygonA);
